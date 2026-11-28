@@ -1,5 +1,6 @@
 import aiohttp  # A library for asynchronous HTTP requests
 import random
+from datetime import datetime, timedelta
 
 class Pokemon:
     pokemons = {}
@@ -11,6 +12,7 @@ class Pokemon:
         self.img = None
         self.hp = random.randint(100, 200)
         self.power = random.randint(100, 200)
+        self.last_feed_time = datetime.now()
         if pokemon_trainer not in Pokemon.pokemons:
             Pokemon.pokemons[pokemon_trainer] = self
         else:
@@ -31,7 +33,7 @@ class Pokemon:
         # A method that returns information about the pokémon
         if not self.name:
             self.name = await self.get_name()  # Retrieving a name if it has not yet been uploaded
-        return f"Your Pokémon: {self.name}, HP: {self.hp}, Power: {self.power}"  # Returning the string with the Pokémon's name and stats
+        return f"Your Pokémon: {self.name}\nHP: {self.hp}\nPower: {self.power}"  # Returning the string with the Pokémon's name and stats
 
     async def show_img(self):
         # An asynchronous method to retrieve the URL of a pokémon image via PokeAPI
@@ -69,13 +71,27 @@ class Pokemon:
             enemy.hp = 0
             return f"@{self.pokemon_trainer} Won against @{enemy.pokemon_trainer}!"
 
+    async def feed(self, feed_interval = 20, hp_increase = 10 ):
+        current_time = datetime.now()
+        delta_time = timedelta(seconds=feed_interval)
+        if (current_time - self.last_feed_time) > delta_time:
+            self.hp += hp_increase
+            self.last_feed_time = current_time
+            return f"Kesehatan Pokemon dipulihkan. HP: {self.hp}"
+        else:
+            return f"Kalian dapat memberi makan Pokemon di: {self.last_feed_time - delta_time}"
+
 class Wizard(Pokemon):
-    pass
+    async def feed(self):
+        return await super().feed(hp_increase=30)
 
 class Fighter(Pokemon):
     async def attack(self, enemy):
         superpower = random.randint(5, 15)
-        self.kekuatan += superpower
+        self.power += superpower
         result = await super().attack(enemy)
-        self.kekuatan -= superpower
+        self.power -= superpower
         return result + f"\nFighter used a super attack with power: {superpower}"
+
+    async def feed(self):
+        return await super().feed(feed_interval=10)
